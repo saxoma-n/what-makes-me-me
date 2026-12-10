@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage 4: Formal Operational</title>
+<style>
+  @font-face { font-family: "Big Shoulders Display"; font-weight: 100 900; font-display: swap; src: url("assets/fonts/big-shoulders-display-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Schibsted Grotesk"; font-weight: 400 900; font-display: swap; src: url("assets/fonts/schibsted-grotesk-latin.woff2") format("woff2"); }
+  @font-face { font-family: "JetBrains Mono"; font-weight: 400; font-display: swap; src: url("assets/fonts/jetbrains-mono-400-latin.woff2") format("woff2"); }
+
+  :root {
+    --bg: rgb(6, 14, 20);
+    --fg: #e6eff1;
+    --fg-2: #a3b6bc;
+    --fg-3: #7f959c;
+    --signal: #2fbfcf;
+    --signal-deep: #1f7fd1;
+    --line: rgba(230, 239, 241, .14);
+    --display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+    --sans: "Schibsted Grotesk", system-ui, sans-serif;
+    --mono: "JetBrains Mono", Consolas, monospace;
+    --ease: cubic-bezier(.16, 1, .3, 1);
+  }
+  * { box-sizing: border-box; }
+  ::selection { background: var(--signal); color: #021216; }
+  html { scroll-behavior: smooth; scrollbar-color: #24414a var(--bg); }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg); font: 400 18px/1.6 var(--sans);
+    transition: background-color .6s linear; overflow-x: hidden;
+  }
+  :focus-visible { outline: 2px solid var(--signal); outline-offset: 4px; }
+
+  /* ---------- chrome ---------- */
+  #progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 60; background: linear-gradient(90deg, var(--signal-deep), var(--signal)); transform-origin: 0 50%; transform: scaleX(0); }
+  .hud { position: fixed; top: 16px; left: 24px; right: 24px; z-index: 60; display: flex; justify-content: space-between; font: 13px/1 var(--mono); color: var(--fg-3); }
+  .hud b { color: var(--signal); font-weight: 400; }
+  .where { color: var(--fg-2); }
+  .where a { color: inherit; text-decoration: none; }
+  .where a:hover { color: var(--fg); }
+
+  /* ---------- hero ---------- */
+  .hero { position: relative; height: 100vh; min-height: 560px; display: grid; align-items: end; overflow: hidden; padding: 0 6vw 12vh; }
+  #net { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hero-inner { position: relative; max-width: 1200px; }
+  #term { font: 14px/1.75 var(--mono); color: var(--fg-2); margin: 0 0 28px; white-space: pre; min-height: 7em; }
+  #term .ok { color: var(--signal); }
+  #term .cursor { display: inline-block; width: .55em; height: 1.1em; vertical-align: -.2em; background: var(--signal); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .hero h1 {
+    margin: 0; font: 900 clamp(64px, 13vw, 96px)/.86 var(--display); text-transform: uppercase; letter-spacing: -0.01em;
+    clip-path: inset(0 0 100% 0); transform: translateY(24px);
+    transition: clip-path 1.1s var(--ease), transform 1.1s var(--ease);
+  }
+  .hero h1 span { display: block; color: var(--signal); }
+  .hero.ready h1 { clip-path: inset(0 0 -10% 0); transform: none; }
+  .sub { margin: 26px 0 0; max-width: 40ch; font-size: 20px; color: var(--fg-2); opacity: 0; transition: opacity 1s .5s ease; }
+  .hero.ready .sub { opacity: 1; }
+  .cue { position: absolute; right: 6vw; bottom: 12vh; font-size: 14px; font-weight: 600; color: var(--fg-2); display: flex; align-items: center; gap: 12px; }
+  .cue i { width: 1px; height: 48px; background: var(--fg-3); position: relative; overflow: hidden; }
+  .cue i::after { content: ""; position: absolute; inset: 0; background: var(--signal); animation: drip 2s var(--ease) infinite; }
+  @keyframes drip { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
+
+  /* ---------- pinned story ---------- */
+  .story { position: relative; height: 500vh; }
+  .pin { position: sticky; top: 0; height: 100vh; overflow: hidden; display: grid; grid-template-columns: 5fr 6fr; align-items: center; gap: 5vw; padding: 0 6vw; }
+  .chapters { position: relative; height: 64vh; }
+  .chapter {
+    position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+    opacity: 0; transform: translateY(32px); filter: blur(8px); pointer-events: none;
+    transition: opacity .7s var(--ease), transform .9s var(--ease), filter .7s var(--ease);
+  }
+  .chapter.on { opacity: 1; transform: none; filter: none; pointer-events: auto; }
+  .chapter.past { transform: translateY(-32px); }
+  .chapter h2 { margin: 0 0 22px; font: 800 clamp(44px, 5.4vw, 84px)/.92 var(--display); text-transform: uppercase; text-wrap: balance; }
+  .chapter p { margin: 0 0 14px; max-width: 40ch; font-size: 18px; color: var(--fg-2); text-wrap: pretty; }
+  .chapter p b { color: var(--fg); font-weight: 600; }
+  .chapter .agents { margin-top: 18px; font: 13px var(--mono); color: var(--fg-3); }
+  .chapter .agents b { color: var(--signal); font-weight: 400; }
+
+  .media { position: relative; height: 72vh; }
+  .frame {
+    position: absolute; inset: 0; margin: 0; border-radius: 4px; overflow: hidden; background: rgba(230,239,241,.05);
+    clip-path: inset(100% 0 0 0); transition: clip-path 1.1s var(--ease);
+  }
+  .frame.on { clip-path: inset(0 0 0 0); }
+  .frame.past { clip-path: inset(0 0 100% 0); }
+  .frame img { position: relative; width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(var(--zoom, 1.12)); }
+  .frame img.missing { display: none; }
+  .frame .ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; color: var(--fg-3); }
+  .frame.code { display: grid; place-items: center; background: #06161c; }
+  .frame.code pre { position: absolute; inset: 0; margin: 0; padding: 28px; font: 13px/1.6 var(--mono); color: rgba(47,191,207,.16); overflow: hidden; white-space: pre-wrap; word-break: break-all; }
+  .frame .glyph { position: relative; font: 900 clamp(120px, 16vw, 240px)/1 var(--display); color: var(--signal); }
+  .count { position: absolute; left: 0; bottom: -40px; font: 13px var(--mono); font-variant-numeric: tabular-nums; color: var(--fg-3); }
+  .count b { color: var(--fg); }
+  .ticks { position: absolute; right: 0; bottom: -32px; display: flex; gap: 6px; }
+  .ticks i { width: 28px; height: 3px; background: var(--line); transition: background .4s; }
+  .ticks i.on { background: var(--signal); }
+
+  /* ---------- horizontal: agents across life ---------- */
+  .hz { position: relative; height: 400vh; }
+  .hz-pin { position: sticky; top: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+  .hz h2 { margin: 0 6vw 7vh; font: 800 clamp(40px, 5vw, 72px)/.95 var(--display); text-transform: uppercase; max-width: 18ch; }
+  .track { display: flex; padding: 0 6vw; will-change: transform; }
+  .col { flex: 0 0 min(480px, 80vw); padding: 0 44px; border-left: 1px solid var(--line); }
+  .col:first-child { padding-left: 0; border-left: 0; }
+  .col h3 { margin: 0 0 28px; font: 800 44px/1 var(--display); text-transform: uppercase; }
+  .col dl { margin: 0; display: grid; grid-template-columns: 9.5em 1fr; row-gap: 18px; column-gap: 20px; }
+  .col dt { font: 12.5px/1.9 var(--mono); color: var(--fg-3); padding-top: 1px; }
+  .col dd { margin: 0; font-size: 17px; color: var(--fg-2); line-height: 1.45; }
+  .col dt:last-of-type { color: var(--signal); }
+  .col dd:last-of-type { color: var(--fg); }
+  .hz-bar { margin: 8vh 6vw 0; height: 1px; background: var(--line); }
+  .hz-bar div { height: 3px; margin-top: -1px; background: var(--signal); transform-origin: 0 50%; transform: scaleX(0); }
+
+  /* ---------- finale ---------- */
+  .finale { position: relative; height: 300vh; }
+  .fin-pin { position: sticky; top: 0; height: 100vh; display: grid; align-items: center; padding: 0 6vw; }
+  .finale h2 { margin: 0 0 36px; font-size: 20px; font-weight: 600; color: var(--fg-2); }
+  .line { margin: 0; font-size: clamp(22px, 2.9vw, 40px); text-wrap: balance; line-height: 1.3; font-weight: 600; letter-spacing: -0.02em; opacity: .12; transition: opacity .5s var(--ease); max-width: 40ch; }
+  .line.lit { opacity: 1; }
+  .line b { color: var(--signal); font-weight: 600; }
+  .answer { margin: 28px 0 0; font: 900 clamp(96px, 16vw, 96px)/.85 var(--display); text-transform: uppercase; color: var(--signal);
+    clip-path: inset(0 100% 0 0); transition: clip-path 1s var(--ease); }
+  .answer.lit { clip-path: inset(0 -5% 0 0); }
+
+  footer { padding: 16vh 6vw 12vh; border-top: 1px solid var(--line); display: flex; justify-content: center; align-items: center; gap: 32px; flex-wrap: wrap; }
+  footer p { margin: 0; max-width: 48ch; color: var(--fg-2); }
+  .restart { display: inline-flex; align-items: center; gap: 12px; padding: 16px 26px; border: 1px solid var(--fg-3); border-radius: 4px; color: var(--fg); text-decoration: none; font-weight: 600; transition: border-color .25s, background .25s, color .25s; }
+  .restart:hover { background: var(--signal); border-color: var(--signal); color: #021216; }
+
+  @media (max-width: 860px) {
+    .pin { grid-template-columns: 1fr; grid-template-rows: 40vh 1fr; padding: 64px 6vw 24px; gap: 56px; }
+    .media { height: 40vh; order: -1; }
+    .chapters { height: 100%; }
+    .chapter { justify-content: flex-start; }
+    .chapter p { font-size: 16px; }
+    .col dl { grid-template-columns: 1fr; row-gap: 4px; }
+    .col dd { margin-bottom: 12px; }
+    .cue { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition-duration: .01s !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div class="hud"><span class="where"><a href="index.html">~/what-makes-me</a>/<b>stage_04</b></span></div>
+
+<!-- hero -->
+<section class="hero" id="hero" data-bg="6,14,20">
+  <canvas id="net" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <pre id="term" aria-hidden="true"></pre>
+    <h1>Formal<span>Operational</span></h1>
+    <p class="sub">Age 11 to now. The stage where I started thinking in "what ifs."</p>
+  </div>
+  <div class="cue">Scroll <i></i></div>
+</section>
+
+<!-- pinned story -->
+<section class="story" id="story">
+  <div class="pin">
+    <div class="chapters">
+      <article class="chapter">
+        <h2>The robotics team</h2>
+        <p>In robotics you can't fix a problem by trying random things. We say "if we change the gear ratio, the arm should lift faster," then test it and adjust. Piaget called this hypothetico-deductive reasoning, and it's the clearest sign of the formal operational stage.</p>
+        <p>The team turned into a second family. All the competitions and the rush to build brought me closer to people I never would have imagined.</p>
+        <p class="agents">Agents: <b>peers</b>, <b>school</b></p>
+      </article>
+      <article class="chapter">
+        <h2>Working at Code Ninjas</h2>
+        <p>At Code Ninjas I teach kids who are where I was a few years ago. To explain a loop to a seven-year-old, I have to work out how they think first.</p>
+        <p>So now I'm an agent of socialization for someone else. The job also came with new expectations: show up on time, be patient, act like a professional.</p>
+        <p class="agents">Agents: <b>workplace</b>, <b>peers</b></p>
+      </article>
+      <article class="chapter">
+        <h2>Media I pick myself</h2>
+        <p>When I was little, media meant cartoons that happened to be on. Now it's tutorials, forums, and documentation that I go looking for when I'm stuck on something.</p>
+        <p>Bro Code on YouTube is my inspiration.</p>
+        <p class="agents">Agent: <b>mass media</b></p>
+      </article>
+      <article class="chapter">
+        <h2>Thinking about thinking</h2>
+        <p>Mead said the self is complete once you take on the generalized other, meaning what society as a whole expects of you. Cooley's looking-glass self fits too: I picture how my teammates, students, and family see me, and it changes how I act.</p>
+        <p>Being able to step back and think about my own future, or about a project like this one, is what formal operational thought looks like.</p>
+        <p class="agents">Agents: <b>family</b>, <b>peers</b>, <b>school</b>, <b>media</b></p>
+      </article>
+    </div>
+
+    <div class="media">
+      <figure class="frame"><span class="ph">assets/images/robotics.jpg goes here</span><img src="assets/images/robotics.jpg" alt="Me with my robotics team"></figure>
+      <figure class="frame"><span class="ph">codeninjas-work.jpg goes here</span><img src="assets/images/codeninjas-work.jpg" alt="Me at work at Code Ninjas"></figure>
+      <figure class="frame code" aria-hidden="true"><pre id="rain"></pre><span class="glyph">&lt;/&gt;</span></figure>
+      <figure class="frame code" aria-hidden="true"><pre id="rain2"></pre><span class="glyph">me()</span></figure>
+      <div class="count">chapter [<b id="chap">1</b>/4]</div>
+      <div class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+</section>
+
+<!-- horizontal: agents across life -->
+<section class="hz" id="hz" data-bg="5,16,26">
+  <div class="hz-pin">
+    <h2>Four agents, four stages</h2>
+    <div class="track" id="track">
+      <div class="col">
+        <h3>Family</h3>
+        <dl>
+          <dt>Sensorimotor</dt><dd>Taught me to smile back, my first social skill</dd>
+          <dt>Preoperational</dt><dd>Halloween costumes, and my drawings on the fridge</dd>
+          <dt>Concrete</dt><dd>My first Lego sets, and rides to dance rehearsal</dd>
+          <dt>Formal</dt><dd>The values I bring to my team and my job</dd>
+        </dl>
+      </div>
+      <div class="col">
+        <h3>Peers</h3>
+        <dl>
+          <dt>Sensorimotor</dt><dd>Not yet</dd>
+          <dt>Preoperational</dt><dd>Friends to play pretend with</dd>
+          <dt>Concrete</dt><dd>My dance group, my first real team</dd>
+          <dt>Formal</dt><dd>My robotics team, and the people I work with</dd>
+        </dl>
+      </div>
+      <div class="col">
+        <h3>School</h3>
+        <dl>
+          <dt>Sensorimotor</dt><dd>Not yet</dd>
+          <dt>Preoperational</dt><dd>Preschool, and rules from someone besides my parents</dd>
+          <dt>Concrete</dt><dd>Grades, schedules, and systems</dd>
+          <dt>Formal</dt><dd>Robotics and coding, and a sense of where I'm headed</dd>
+        </dl>
+      </div>
+      <div class="col">
+        <h3>Mass media</h3>
+        <dl>
+          <dt>Sensorimotor</dt><dd>Baby songs in the background</dd>
+          <dt>Preoperational</dt><dd>Cartoons that gave me costume ideas</dd>
+          <dt>Concrete</dt><dd>Lego videos and build ideas</dd>
+          <dt>Formal</dt><dd>Tutorials and docs I use to teach myself</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="hz-bar"><div id="hzbar"></div></div>
+  </div>
+</section>
+
+<!-- finale -->
+<section class="finale" id="finale" data-bg="3,9,13">
+  <div class="fin-pin">
+    <div>
+      <h2>So what makes me, me?</h2>
+      <p class="line">My <b>family</b>, who taught me to smile back.</p>
+      <p class="line">My <b>friends</b>, who made me part of a team.</p>
+      <p class="line">My <b>school</b>, which gave me structure, and robotics.</p>
+      <p class="line">The <b>media</b> I learned to pick for myself.</p>
+      <p class="line">And every stage I went through to get here.</p>
+      <p class="answer">= Me.</p>
+    </div>
+  </div>
+</section>
+
+<footer data-bg="3,9,13">
+  <a class="restart" href="index.html">
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3.5 9a5.5 5.5 0 1 0 1.6-3.9M3.5 3v3.5H7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Start over at stage 1
+  </a>
+</footer>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  $$('.frame img').forEach(img => {
+    const hide = () => img.classList.add('missing');
+    if (img.complete && !img.naturalWidth) hide();
+    img.addEventListener('error', hide);
+  });
+
+  /* terminal intro: the one authored moment */
+  const lines = [
+    ['$ node grow.js --stage 4', ''],
+    ['  abstract reasoning     ', 'ok'],
+    ['  hypothetical thinking  ', 'ok'],
+    ['  thinking about thinking', 'ok'],
+  ];
+  const term = $('#term'), hero = $('#hero');
+  const render = (done, partial) => done.map(([t, s]) => t + (s ? ' <span class="ok">' + s + '</span>' : '')).join('\n') + (partial != null ? (done.length ? '\n' : '') + partial : '');
+  if (reduce) { term.innerHTML = render(lines); hero.classList.add('ready'); }
+  else {
+    let li = 0, ci = 0;
+    (function type() {
+      if (li >= lines.length) { term.innerHTML = render(lines) + '\n<span class="cursor"></span>'; hero.classList.add('ready'); return; }
+      const full = lines[li][0];
+      ci++;
+      if (ci > full.length) { li++; ci = 0; term.innerHTML = render(lines.slice(0, li)) + '<span class="cursor"></span>'; setTimeout(type, li === 1 ? 420 : 160); return; }
+      term.innerHTML = render(lines.slice(0, li), full.slice(0, ci)) + '<span class="cursor"></span>';
+      setTimeout(type, li === 0 ? 45 + Math.random() * 50 : 12);
+    })();
+  }
+
+  /* network of points behind the hero */
+  const cv = $('#net'), ctx = cv.getContext('2d');
+  let W, H, pts = [], mouse = { x: -999, y: -999 }, heroVisible = true;
+  function resize() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round(clamp(W * H / 16000, 36, 110));
+    pts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .35, vy: (Math.random() - .5) * .35 }));
+  }
+  hero.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; });
+  hero.addEventListener('pointerleave', () => { mouse.x = mouse.y = -999; });
+  new IntersectionObserver(([e]) => { heroVisible = e.isIntersecting; }).observe(hero);
+  function draw() {
+    requestAnimationFrame(draw);
+    if (!heroVisible) return;
+    ctx.clearRect(0, 0, W, H);
+    for (const p of pts) {
+      if (!reduce) { p.x += p.vx; p.y += p.vy; }
+      if (p.x < 0 || p.x > W) p.vx *= -1;
+      if (p.y < 0 || p.y > H) p.vy *= -1;
+    }
+    ctx.lineWidth = 1;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      for (let j = i + 1; j < pts.length; j++) {
+        const b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (d < 130) { ctx.strokeStyle = `rgba(120,190,215,${(1 - d / 130) * .2})`; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+      }
+      const md = Math.hypot(mouse.x - a.x, mouse.y - a.y);
+      if (md < 190) { ctx.strokeStyle = `rgba(47,191,207,${(1 - md / 190) * .8})`; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke(); }
+      ctx.fillStyle = md < 190 ? '#2fbfcf' : 'rgba(230,239,241,.5)';
+      ctx.beginPath(); ctx.arc(a.x, a.y, 1.6, 0, 7); ctx.fill();
+    }
+  }
+  resize(); draw();
+  addEventListener('resize', () => { resize(); onScroll(); });
+
+  /* background code for the two typographic frames */
+  const code = 'function grow(me) {\n  const agents = [family, peers, school, media];\n  for (const a of agents) me = a.shape(me);\n  return me;\n}\nwhile (curious) { build(); test(); fail(); fix(); }\n';
+  $('#rain').textContent = code.repeat(30);
+  $('#rain2').textContent = code.repeat(30);
+
+  /* scroll engine */
+  const bar = $('#progress');
+  const story = $('#story'), chapters = $$('.chapter'), frames = $$('.frame'), ticks = $$('.ticks i');
+  const hz = $('#hz'), track = $('#track'), hzbar = $('#hzbar');
+  const finale = $('#finale'), fLines = $$('.line'), answer = $('.answer');
+  const storyColors = [[6, 14, 20], [6, 20, 38], [4, 28, 30], [8, 14, 30]];
+  const local = el => { const r = el.getBoundingClientRect(); return clamp(-r.top / (r.height - innerHeight), 0, 1); };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const setBg = rgb => document.body.style.setProperty('--bg', `rgb(${rgb.map(Math.round).join(',')})`);
+  let lastIdx = -1;
+
+  function onScroll() {
+    const h = document.documentElement, total = h.scrollHeight - innerHeight;
+    const p = total > 0 ? h.scrollTop / total : 0;
+    bar.style.transform = `scaleX(${p})`;
+
+    const mid = innerHeight / 2, sr = story.getBoundingClientRect();
+    if (sr.top <= mid && sr.bottom >= mid) {
+      const sp = local(story) * (storyColors.length - 1);
+      const i = Math.min(Math.floor(sp), storyColors.length - 2), t = sp - i;
+      setBg(storyColors[i].map((c, k) => lerp(c, storyColors[i + 1][k], t)));
+    } else {
+      for (const s of $$('[data-bg]')) {
+        const r = s.getBoundingClientRect();
+        if (r.top <= mid && r.bottom >= mid) { setBg(s.dataset.bg.split(',').map(Number)); break; }
+      }
+    }
+
+    const spx = local(story);
+    const idx = Math.min(chapters.length - 1, Math.floor(spx * chapters.length));
+    if (idx !== lastIdx) {
+      chapters.forEach((c, i) => { c.classList.toggle('on', i === idx); c.classList.toggle('past', i < idx); });
+      frames.forEach((f, i) => { f.classList.toggle('on', i === idx); f.classList.toggle('past', i < idx); });
+      ticks.forEach((d, i) => d.classList.toggle('on', i <= idx));
+      $('#chap').textContent = idx + 1;
+      lastIdx = idx;
+    }
+    const within = clamp(spx * chapters.length - idx, 0, 1);
+    frames[idx].style.setProperty('--zoom', (1.12 - within * .12).toFixed(3));
+
+    const hp = local(hz);
+    track.style.transform = `translate3d(${-hp * Math.max(0, track.scrollWidth - innerWidth)}px,0,0)`;
+    hzbar.style.transform = `scaleX(${hp})`;
+
+    const fp = local(finale), steps = fLines.length + 1;
+    fLines.forEach((l, i) => l.classList.toggle('lit', fp > (i + .3) / steps));
+    answer.classList.toggle('lit', fp > (fLines.length + .2) / steps);
+  }
+
+  let ticking = false;
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { onScroll(); ticking = false; }); } }, { passive: true });
+  onScroll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage 3: Concrete Operational</title>
+<style>
+  @font-face { font-family: "Archivo"; font-weight: 100 900; font-display: swap;
+    src: url("assets/fonts/archivo-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: "Archivo"; font-weight: 100 900; font-display: swap;
+    src: url("assets/fonts/archivo-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2020, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF; }
+
+  :root {
+    --paper: #e4ebf1;
+    --paper-2: #f6f9fb;
+    --callout: #cfdbe6;
+    --ink: #1c1d22;
+    --ink-2: #444a55;
+    --rule: #c3cfd9;
+    /* one brick colour per agent of socialization, used the same way everywhere */
+    --family: #1f8a4c;
+    --peers: #d23a26;
+    --school: #1f5fbf;
+    --media: #e0a100;
+    --ease: cubic-bezier(.16, 1, .3, 1);
+  }
+  * { box-sizing: border-box; }
+  ::selection { background: var(--media); color: var(--ink); }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink); overflow: hidden;
+    font: 400 18px/1.6 "Archivo", system-ui, sans-serif;
+  }
+  a { color: inherit; text-underline-offset: .2em; }
+  :focus-visible { outline: 3px solid var(--school); outline-offset: 3px; border-radius: 4px; }
+
+  /* ---------- Lego pieces: N studs wide on one shared grid ---------- */
+  .lego {
+    --u: 24px; --n: 2;
+    position: relative; flex: none; display: flex; justify-content: space-around; align-items: flex-start;
+    width: calc(var(--n) * var(--u)); height: calc(var(--u) * 1.15);
+    margin-top: calc(var(--u) * .22);
+    border-radius: calc(var(--u) * .07);
+    background:
+      linear-gradient(180deg, rgba(255,255,255,.32) 0 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,.14), transparent 18%, transparent 82%, rgba(0,0,0,.1)),
+      linear-gradient(180deg, transparent calc(100% - var(--u) * .16), rgba(0,0,0,.24) 0),
+      var(--c);
+  }
+  .lego i {
+    width: calc(var(--u) * .6); height: calc(var(--u) * .22); margin-top: calc(var(--u) * -.22);
+    border-radius: calc(var(--u) * .05) calc(var(--u) * .05) 0 0;
+    background: linear-gradient(90deg, rgba(0,0,0,.2), rgba(255,255,255,.38) 26%, rgba(255,255,255,0) 55%, rgba(0,0,0,.24)), var(--c);
+  }
+  .stack { --u: 30px; display: flex; flex-direction: column-reverse; width: calc(8 * var(--u)); }
+  .stack .lego { --u: inherit; margin-top: 0; margin-left: calc(var(--x, 0) * var(--u)); }
+  .stack .lego:last-child { margin-top: calc(var(--u) * .22); }
+
+  /* ---------- the book ---------- */
+  .book { position: relative; height: 100%; }
+  .page {
+    position: absolute; inset: 0; padding: 72px 120px 88px;
+    display: grid; align-items: center;
+    opacity: 0; visibility: hidden;
+    transition: opacity .45s ease, visibility 0s linear .45s;
+  }
+  .page.on { opacity: 1; visibility: visible; transition: opacity .45s ease .1s, visibility 0s; }
+  .inner { width: 100%; max-width: 1180px; margin: 0 auto; }
+
+  /* cover */
+  .cover .inner { display: grid; grid-template-columns: 1fr auto; gap: 56px; align-items: center; }
+  .cover h1 { margin: 0; font-weight: 850; font-size: clamp(52px, 8vw, 96px); line-height: .92; letter-spacing: -0.035em; font-stretch: 110%; }
+  .cover .lead { max-width: 52ch; margin: 28px 0 0; font-size: 20px; color: var(--ink-2); text-wrap: pretty; }
+  .cover .start { margin-top: 32px; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+  .box-art { display: grid; justify-items: center; gap: 28px; padding: 40px 44px 32px; background: var(--paper-2); border: 2px solid var(--ink); border-radius: 10px; }
+  .ages { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 14px; border: 2px solid var(--ink); border-radius: 6px; font-weight: 800; font-size: 22px; line-height: 1; justify-self: start; }
+  .ages small { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+
+  /* steps */
+  .step .inner { display: grid; grid-template-columns: 5fr 6fr; gap: 64px; align-items: center; }
+  .num { display: inline-grid; place-items: center; min-width: 56px; height: 56px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 8px; background: var(--paper-2); font-size: 30px; font-weight: 850; line-height: 1; }
+  .step h2 { margin: 20px 0 14px; font-size: clamp(30px, 3.4vw, 42px); line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; text-wrap: balance; }
+  .step p { margin: 0 0 12px; color: var(--ink-2); max-width: 46ch; font-size: 17px; text-wrap: pretty; }
+  .step p b { color: var(--ink); }
+
+  .parts { margin-top: 22px; padding: 16px 20px 18px; background: var(--callout); border-radius: 10px; max-width: 30em; }
+  .parts h3 { margin: 0 0 12px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .parts ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .parts li { display: grid; grid-template-columns: 52px 2.2em 1fr; align-items: center; column-gap: 10px; font-size: 15px; line-height: 1.35; color: var(--ink-2); }
+  .parts li .lego { --u: 17px; margin-top: 0; justify-self: start; }
+  .parts .qty { font-weight: 800; color: var(--ink); }
+  .parts li b { color: var(--ink); }
+
+  figure { margin: 0; }
+  .shot { position: relative; aspect-ratio: 4 / 3; max-height: 62vh; width: 100%; border-radius: 8px; overflow: hidden; background: var(--paper-2); border: 2px solid var(--ink); }
+  .shot img { position: relative; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .shot img.missing { display: none; }
+  .ph { position: absolute; inset: 0; padding: 16px; display: grid; place-items: center; color: var(--ink-2); font-size: 15px; }
+  figcaption { margin-top: 12px; font-size: 14px; color: var(--ink-2); }
+  .model { display: grid; place-items: center; aspect-ratio: 4 / 3; max-height: 62vh; background: var(--paper-2); border: 2px solid var(--ink); border-radius: 8px; }
+
+  .next-stage {
+    display: inline-flex; align-items: center; gap: 12px; margin-top: 28px; padding: 16px 26px; border-radius: 8px;
+    background: var(--ink); color: var(--paper-2); font-weight: 700; text-decoration: none;
+    transition: background .2s, transform .2s var(--ease);
+  }
+  .next-stage:hover { background: var(--school); transform: translateY(-2px); }
+  .next-stage:active { transform: translateY(0); }
+  .next-stage svg { transition: transform .2s var(--ease); }
+  .next-stage:hover svg { transform: translateX(4px); }
+
+  /* ---------- controls ---------- */
+  .arrow {
+    position: fixed; top: 50%; z-index: 5; width: 60px; height: 60px; margin-top: -30px;
+    display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+    background: var(--paper-2); color: var(--ink); border: 2px solid var(--ink);
+    transition: background .2s, color .2s, transform .2s var(--ease);
+  }
+  .arrow:hover { background: var(--ink); color: var(--paper-2); }
+  .arrow:active { transform: scale(.94); }
+  .arrow.prev { left: 28px; }
+  .arrow.next { right: 28px; }
+  .arrow:disabled { opacity: .3; cursor: default; pointer-events: none; }
+  .folio { position: fixed; left: 0; right: 0; bottom: 26px; z-index: 5; display: flex; justify-content: center; gap: 8px; pointer-events: none; }
+  .folio i { width: 22px; height: 6px; border-radius: 2px; background: var(--rule); transition: background .3s; }
+  .folio i.on { background: var(--ink); }
+  .pageno { position: fixed; right: 32px; bottom: 20px; z-index: 5; font-size: 15px; font-weight: 800; }
+
+  @media (max-width: 1180px) {
+    .page { padding: 64px 100px 88px; }
+    .cover .inner { gap: 36px; }
+    .box-art { padding: 28px 28px 24px; }
+    .stack { --u: 22px; }
+    .step .inner { gap: 40px; }
+    .parts li { grid-template-columns: 40px 2em 1fr; }
+    .parts li .lego { --u: 14px; }
+  }
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    .page { padding: 56px 24px 120px; align-items: start; overflow-y: auto; }
+    .cover .inner, .step .inner { grid-template-columns: 1fr; gap: 32px; }
+    .box-art { justify-self: start; }
+    .stack { --u: 24px; }
+    .arrow { top: auto; bottom: 18px; margin-top: 0; width: 52px; height: 52px; }
+    .arrow.prev { left: 20px; } .arrow.next { right: 20px; }
+    .pageno { display: none; }
+    .folio { bottom: 40px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .page, .page.on { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<main class="book" aria-live="polite">
+
+  <!-- cover -->
+  <section class="page cover" aria-label="Cover">
+    <div class="inner">
+      <div>
+        <h1>Concrete<br>Operational</h1>
+        <p class="lead">At this age I could think logically, as long as it was about things I could see and touch. I could sort, count, follow steps in order, and understand that rules apply to everyone. So this page works like a Lego manual: one step at a time, with a parts list for each step.</p>
+        <p class="start">Use the arrows or your arrow keys to turn the page.</p>
+      </div>
+      <div class="box-art" aria-hidden="true">
+        <span class="ages">7–11 <small>years</small></span>
+        <div class="stack">
+          <span class="lego" style="--c: var(--family); --n: 8; --x: 0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="lego" style="--c: var(--peers); --n: 6; --x: 0"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="lego" style="--c: var(--school); --n: 4; --x: 2"><i></i><i></i><i></i><i></i></span>
+          <span class="lego" style="--c: var(--media); --n: 2; --x: 3"><i></i><i></i></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- step 1 -->
+  <section class="page step" aria-label="Step 1">
+    <div class="inner">
+      <div>
+        <span class="num">1</span>
+        <h2>Dancing with my group</h2>
+        <p>In a group dance you have to know your own part and also where everyone else will be. Mead called this the game stage: a kid can now hold several roles in mind at once, the same way a player keeps track of the whole team.</p>
+        <p>This was one of the first times my dance group mattered as much as my family did. I practiced extra because they were counting on me.</p>
+        <div class="parts">
+          <h3>Parts for this step</h3>
+          <ul>
+            <li><span class="lego" style="--c: var(--peers); --n: 2"><i></i><i></i></span><span class="qty">1×</span><span><b>Peers:</b> my first real team</span></li>
+            <li><span class="lego" style="--c: var(--school); --n: 2"><i></i><i></i></span><span class="qty">1×</span><span><b>School and activities:</b> rehearsals, rules, schedules</span></li>
+          </ul>
+        </div>
+      </div>
+      <figure>
+        <div class="shot"><span class="ph">dance-stage.jpg goes here</span><img src="assets/images/dance-stage.jpg" alt="Me dancing on stage with my group" style="object-position: 50% 30%"></div>
+        <figcaption>On stage with my dance group</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- step 2 -->
+  <section class="page step" aria-label="Step 2">
+    <div class="inner">
+      <div>
+        <span class="num">2</span>
+        <h2>My Lego collection</h2>
+        <p>Building a set means following steps in order, sorting pieces by color and size, and seeing small parts turn into something whole. Piaget called these skills seriation and classification.</p>
+        <p>My mom got me my first set, and I watched Lego videos for new ideas. Looking back, this is where my interest in building things started.</p>
+        <div class="parts">
+          <h3>Parts for this step</h3>
+          <ul>
+            <li><span class="lego" style="--c: var(--family); --n: 2"><i></i><i></i></span><span class="qty">1×</span><span><b>Family:</b> bought my first sets</span></li>
+            <li><span class="lego" style="--c: var(--media); --n: 2"><i></i><i></i></span><span class="qty">1×</span><span><b>Mass media:</b> build videos and ideas</span></li>
+          </ul>
+        </div>
+      </div>
+      <figure>
+        <div class="shot"><span class="ph">lego-sets.jpg goes here</span><img src="assets/images/lego-sets.jpg" alt="My collection of built Lego sets"></div>
+        <figcaption>The Empire State Building, the Statue of Liberty, and the Space Shuttle Discovery with Hubble</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- step 3 -->
+  <section class="page step" aria-label="Step 3">
+    <div class="inner">
+      <div>
+        <span class="num">3</span>
+        <h2>Put it all together</h2>
+        <p>On stage I stopped thinking only about my own moves. I was one spot in a formation, and I had to picture where everyone else would be. That's Mead's game stage, and it's how all four agents built me between ages 7 and 11.</p>
+        <div class="parts">
+          <h3>Full parts list</h3>
+          <ul>
+            <li><span class="lego" style="--c: var(--family); --n: 2"><i></i><i></i></span><span class="qty">1×</span><span><b>Family:</b> sets, rides to rehearsal, a seat at every show</span></li>
+            <li><span class="lego" style="--c: var(--peers); --n: 2"><i></i><i></i></span><span class="qty">1×</span><span><b>Peers:</b> wanting to fit in and pull my weight</span></li>
+            <li><span class="lego" style="--c: var(--school); --n: 2"><i></i><i></i></span><span class="qty">1×</span><span><b>School:</b> everyone follows the same system</span></li>
+            <li><span class="lego" style="--c: var(--media); --n: 2"><i></i><i></i></span><span class="qty">1×</span><span><b>Mass media:</b> ideas to copy, goals to reach for</span></li>
+          </ul>
+        </div>
+        <a class="next-stage" href="stage4.html">Next stage
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 9h11M10 4.5 14.5 9 10 13.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </div>
+      <figure>
+        <div class="model" aria-hidden="true">
+          <div class="stack">
+            <span class="lego" style="--c: var(--family); --n: 8; --x: 0"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="lego" style="--c: var(--peers); --n: 6; --x: 0"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="lego" style="--c: var(--school); --n: 4; --x: 2"><i></i><i></i><i></i><i></i></span>
+            <span class="lego" style="--c: var(--media); --n: 2; --x: 3"><i></i><i></i></span>
+          </div>
+        </div>
+        <figcaption>Completed model: me at 11</figcaption>
+      </figure>
+    </div>
+  </section>
+
+</main>
+
+<button class="arrow prev" type="button">
+  <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><path d="M13.5 5 7.5 11l6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+<button class="arrow next" type="button">
+  <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true"><path d="m8.5 5 6 6-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+<div class="folio" aria-hidden="true"></div>
+<div class="pageno" aria-hidden="true"></div>
+
+<script>
+(() => {
+  const pages = [...document.querySelectorAll('.page')];
+  const prev = document.querySelector('.prev'), next = document.querySelector('.next');
+  const folio = document.querySelector('.folio'), pageno = document.querySelector('.pageno');
+  pages.forEach(() => folio.appendChild(document.createElement('i')));
+  const ticks = [...folio.children];
+  const last = pages.length - 1;
+  let cur = -1;
+
+  document.querySelectorAll('.shot img').forEach(img => {
+    const hide = () => img.classList.add('missing');
+    if (img.complete && !img.naturalWidth) hide();
+    img.addEventListener('error', hide);
+  });
+
+  function show(i) {
+    i = Math.max(0, Math.min(last, i));
+    if (i === cur) return;
+    pages.forEach((p, k) => { p.classList.toggle('on', k === i); p.inert = k !== i; });
+    ticks.forEach((t, k) => t.classList.toggle('on', k === i));
+    pageno.textContent = i === 0 ? '' : i;
+    prev.setAttribute('aria-label', i === 0 ? 'Back to stage 2' : 'Previous page');
+    next.setAttribute('aria-label', 'Next page');
+    next.disabled = i === last;
+    history.replaceState(null, '', i ? '#' + i : location.pathname);
+    cur = i;
+  }
+  const back = () => cur === 0 ? (location.href = 'stage2.html') : show(cur - 1);
+  const fwd  = () => show(cur + 1);
+
+  prev.addEventListener('click', back);
+  next.addEventListener('click', fwd);
+  addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); fwd(); }
+    if (e.key === 'ArrowLeft'  || e.key === 'PageUp')   { e.preventDefault(); back(); }
+  });
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 60) dx < 0 ? fwd() : back();
+  });
+
+  show(parseInt(location.hash.slice(1), 10) || 0);
+})();
+</script>
+</body>
+</html>
